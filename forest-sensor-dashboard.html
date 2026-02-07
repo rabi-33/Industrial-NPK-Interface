@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enchanted Forest Sensor</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Quattrocento:wght@400;700&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --forest-dark: #0a1f0f;
+            --forest-deep: #1a3d2e;
+            --moss-green: #3d6b4f;
+            --fairy-glow: #d4ff8a;
+            --magic-blue: #7dd3fc;
+            --water-blue: #3b82f6;
+            --firefly-yellow: #fef08a;
+        }
+
+        body {
+            font-family: 'Quattrocento', serif;
+            background: linear-gradient(to bottom, #020818, var(--forest-dark), var(--forest-deep));
+            color: var(--fairy-glow);
+            overflow-x: hidden;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        #fireflies-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .forest-background {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: 0;
+        }
+
+        .tree-silhouette {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 60%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400"><path d="M0,400 L0,250 Q50,200 100,250 L100,300 Q120,250 140,300 L140,400 M200,400 L200,200 Q230,150 260,200 L260,280 Q280,230 300,280 L300,400 M400,400 L400,220 Q440,170 480,220 L480,320 Q500,270 520,320 L520,400 M600,400 L600,180 Q650,120 700,180 L700,300 Q730,250 760,300 L760,400 M850,400 L850,240 Q890,190 930,240 L930,350 Q960,300 990,350 L990,400 M1050,400 L1050,260 Q1090,210 1130,260 L1130,370 Q1160,320 1190,370 L1190,400 Z" fill="%230a1f0f" opacity="0.9"/></svg>') no-repeat bottom;
+            background-size: cover;
+            opacity: 0.8;
+        }
+
+        .stars {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+        }
+
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+
+            0%,
+            100% {
+                opacity: 0.3;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 60px;
+            animation: fadeInDown 1s ease-out;
+        }
+
+        .header h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 3.5rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, var(--fairy-glow), var(--magic-blue), var(--fairy-glow));
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(212, 255, 138, 0.3);
+            animation: shimmer 3s infinite, fadeInDown 1s ease-out;
+            margin-bottom: 10px;
+        }
+
+        @keyframes shimmer {
+
+            0%,
+            100% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: var(--magic-blue);
+            opacity: 0.9;
+            letter-spacing: 2px;
+        }
+
+        .sensor-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .sensor-card {
+            background: rgba(26, 61, 46, 0.4);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(212, 255, 138, 0.2);
+            border-radius: 20px;
+            padding: 30px;
+            position: relative;
+            overflow: hidden;
+            animation: fadeInUp 0.8s ease-out;
+            animation-fill-mode: both;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5),
+                inset 0 0 30px rgba(212, 255, 138, 0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .sensor-card:nth-child(1) {
+            animation-delay: 0.2s;
+        }
+
+        .sensor-card:nth-child(2) {
+            animation-delay: 0.4s;
+        }
+
+        .sensor-card:nth-child(3) {
+            animation-delay: 0.6s;
+        }
+
+        .sensor-card:nth-child(4) {
+            animation-delay: 0.8s;
+        }
+
+        .sensor-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 50px rgba(212, 255, 138, 0.3),
+                inset 0 0 40px rgba(212, 255, 138, 0.1);
+        }
+
+        .sensor-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% 0%, rgba(212, 255, 138, 0.1), transparent 70%);
+            pointer-events: none;
+        }
+
+        .sensor-icon {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 20px;
+            filter: drop-shadow(0 0 10px currentColor);
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0px);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .sensor-title {
+            font-family: 'Cinzel', serif;
+            font-size: 1.5rem;
+            text-align: center;
+            margin-bottom: 20px;
+            color: var(--fairy-glow);
+            text-shadow: 0 0 10px rgba(212, 255, 138, 0.5);
+        }
+
+        .sensor-value {
+            font-size: 3rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--fairy-glow), var(--magic-blue));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.7;
+            }
+        }
+
+        .sensor-label {
+            text-align: center;
+            font-size: 0.9rem;
+            color: var(--magic-blue);
+            opacity: 0.8;
+            letter-spacing: 1px;
+        }
+
+        .npk-container {
+            display: flex;
+            justify-content: space-around;
+            gap: 15px;
+        }
+
+        .npk-orb {
+            flex: 1;
+            text-align: center;
+        }
+
+        .orb {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 10px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            position: relative;
+            animation: orbGlow 2s ease-in-out infinite;
+        }
+
+        .orb::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            animation: orbPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes orbGlow {
+
+            0%,
+            100% {
+                box-shadow: 0 0 20px currentColor, inset 0 0 20px currentColor;
+            }
+
+            50% {
+                box-shadow: 0 0 40px currentColor, inset 0 0 30px currentColor;
+            }
+        }
+
+        @keyframes orbPulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 0.5;
+            }
+
+            50% {
+                transform: scale(1.2);
+                opacity: 0.2;
+            }
+        }
+
+        .nitrogen-orb {
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.3), rgba(59, 130, 246, 0.1));
+            color: #60a5fa;
+            border: 2px solid #3b82f6;
+        }
+
+        .nitrogen-orb::before {
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.3), transparent);
+        }
+
+        .phosphorus-orb {
+            background: radial-gradient(circle, rgba(168, 85, 247, 0.3), rgba(168, 85, 247, 0.1));
+            color: #c084fc;
+            border: 2px solid #a855f7;
+        }
+
+        .phosphorus-orb::before {
+            background: radial-gradient(circle, rgba(168, 85, 247, 0.3), transparent);
+        }
+
+        .potassium-orb {
+            background: radial-gradient(circle, rgba(251, 146, 60, 0.3), rgba(251, 146, 60, 0.1));
+            color: #fbbf24;
+            border: 2px solid #fb923c;
+        }
+
+        .potassium-orb::before {
+            background: radial-gradient(circle, rgba(251, 146, 60, 0.3), transparent);
+        }
+
+        .orb-label {
+            font-size: 0.8rem;
+            color: var(--magic-blue);
+            letter-spacing: 1px;
+        }
+
+        .water-level-container {
+            position: relative;
+            width: 100%;
+            height: 150px;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 15px;
+            overflow: hidden;
+            border: 2px solid rgba(59, 130, 246, 0.3);
+            margin-top: 20px;
+        }
+
+        .water-fill {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            background: linear-gradient(180deg, rgba(59, 130, 246, 0.8), rgba(59, 130, 246, 0.4));
+            transition: height 1s ease-out;
+            animation: waterWave 3s ease-in-out infinite;
+        }
+
+        .water-fill::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 0;
+            width: 200%;
+            height: 20px;
+            background: radial-gradient(ellipse, rgba(125, 211, 252, 0.8), transparent);
+            animation: wave 3s linear infinite;
+        }
+
+        @keyframes wave {
+            0% {
+                transform: translateX(0);
+            }
+
+            100% {
+                transform: translateX(-50%);
+            }
+        }
+
+        .water-percentage {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2rem;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 0 10px rgba(59, 130, 246, 0.8);
+            z-index: 1;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .magical-divider {
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--fairy-glow), transparent);
+            margin: 40px 0;
+            animation: glowPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes glowPulse {
+
+            0%,
+            100% {
+                opacity: 0.3;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        .humidity-icon {
+            color: var(--magic-blue);
+        }
+
+        .npk-icon {
+            color: var(--fairy-glow);
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2.5rem;
+            }
+
+            .sensor-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .npk-container {
+                flex-direction: row;
+            }
+        }
+
+        /* Custom Cursor Styles */
+        body {
+            cursor: none;
+            /* Hide default cursor */
+        }
+
+        #custom-cursor {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fef08a, #ca8a04);
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 15px 2px rgba(254, 240, 138, 0.8),
+                0 0 30px 5px rgba(254, 240, 138, 0.4);
+            transition: width 0.2s, height 0.2s, background 0.2s;
+            mix-blend-mode: screen;
+        }
+
+        #custom-cursor.hovering {
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle, #ffffff, #fef08a);
+            box-shadow: 0 0 20px 4px rgba(255, 255, 255, 0.9);
+        }
+
+        /* Trail effect */
+        .cursor-trail {
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(254, 240, 138, 0.6);
+            pointer-events: none;
+            z-index: 9998;
+            transition: opacity 0.5s, transform 0.5s;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="forest-background">
+        <div class="tree-silhouette"></div>
+        <div class="stars" id="stars"></div>
+    </div>
+
+    <canvas id="fireflies-canvas"></canvas>
+
+    <div class="container">
+        <div class="header">
+            <h1>✧ Enchanted Garden ✧</h1>
+            <p class="subtitle">PSoC 5LP Forest Sentinel</p>
+            <a href="history.html" style="
+                display: inline-block;
+                margin-top: 15px;
+                background: rgba(255, 255, 255, 0.1);
+                color: var(--fairy-glow);
+                padding: 8px 16px;
+                border-radius: 20px;
+                text-decoration: none;
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                font-size: 0.9rem;
+                transition: all 0.3s;
+            " onmouseover="this.style.background='rgba(255,255,255,0.2)'"
+                onmouseout="this.style.background='rgba(255,255,255,0.1)'">
+                📜 View History
+            </a>
+        </div>
+
+        <div class="sensor-grid">
+            <!-- NPK Sensor Card -->
+            <div class="sensor-card">
+                <svg class="sensor-icon npk-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2">
+                    <path d="M12 3v18M3 12h18M7.5 7.5l9 9M16.5 7.5l-9 9" />
+                    <circle cx="12" cy="12" r="10" />
+                </svg>
+                <h2 class="sensor-title">Soil Nutrients</h2>
+                <div class="npk-container">
+                    <div class="npk-orb">
+                        <div class="orb nitrogen-orb">
+                            <span id="nitrogen-value">45</span>
+                        </div>
+                        <div class="orb-label">NITROGEN</div>
+                    </div>
+                    <div class="npk-orb">
+                        <div class="orb phosphorus-orb">
+                            <span id="phosphorus-value">32</span>
+                        </div>
+                        <div class="orb-label">PHOSPHORUS</div>
+                    </div>
+                    <div class="npk-orb">
+                        <div class="orb potassium-orb">
+                            <span id="potassium-value">28</span>
+                        </div>
+                        <div class="orb-label">POTASSIUM</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recommendations Card (New) -->
+            <div class="sensor-card" id="rec-card">
+                <svg class="sensor-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    style="color: #fbbf24;">
+                    <path
+                        d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3M3.343 15.657l-.707-.707m16.5 5.314a6 6 0 0 1-8.486 0M12 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z" />
+                    <path d="M12 8v4" />
+                </svg>
+                <h2 class="sensor-title">Gardener's Insights</h2>
+                <div id="status-indicator"
+                    style="text-align: center; font-size: 1.2rem; margin-bottom: 20px; font-weight: bold; color: var(--fairy-glow);">
+                    Assessing...
+                </div>
+                <div id="recommendations-list"
+                    style="text-align: left; padding: 0 20px; font-size: 0.9rem; line-height: 1.6;">
+                    <ul>
+                        <li>Waiting for analysis...</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Water Logic Card (Replaces Humidity) -->
+            <div class="sensor-card">
+                <svg class="sensor-icon humidity-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2">
+                    <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+                </svg>
+                <h2 class="sensor-title">Water Level</h2>
+
+                <!-- Top: Simulated Water Level -->
+                <div class="water-level-container">
+                    <div class="water-fill" id="water-fill"></div>
+                    <div class="water-percentage" id="water-level-display">--</div>
+                </div>
+                <div class="sensor-label" style="margin-top: 10px;">HYDRATION SCORE</div>
+
+                <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 15px 0;">
+
+                <!-- Bottom: Details -->
+                <div style="display: flex; justify-content: space-around; text-align: center;">
+                    <div>
+                        <div class="sensor-value" style="font-size: 1.5rem;" id="humidity-value">--</div>
+                        <div class="sensor-label" style="font-size: 0.7rem;">SOIL HUMIDITY</div>
+                    </div>
+                    <div>
+                        <div class="sensor-value" style="font-size: 1.5rem;" id="temp-value">--</div>
+                        <div class="sensor-label" style="font-size: 0.7rem;">TEMP (°C)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="magical-divider"></div>
+    </div>
+
+    <div id="custom-cursor"></div>
+
+    <script>
+        // Custom Cursor Logic
+        const cursor = document.getElementById('custom-cursor');
+        const trailElements = [];
+        const TRAIL_LENGTH = 10;
+
+        // Create trail elements
+        for (let i = 0; i < TRAIL_LENGTH; i++) {
+            const dot = document.createElement('div');
+            dot.className = 'cursor-trail';
+            document.body.appendChild(dot);
+            trailElements.push({ element: dot, x: 0, y: 0 });
+        }
+
+        document.addEventListener('mousemove', (e) => {
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+
+            // Trail follows logic
+            trailElements.forEach((dot, index) => {
+                setTimeout(() => {
+                    dot.element.style.left = (e.clientX - 4) + 'px'; // Center offset
+                    dot.element.style.top = (e.clientY - 4) + 'px';
+                    dot.element.style.opacity = 1 - (index / TRAIL_LENGTH);
+                    dot.element.style.transform = `scale(${1 - (index / TRAIL_LENGTH)})`;
+                }, index * 20);
+            });
+        });
+
+        // Hover effect for interactive elements
+        const interactiveElements = document.querySelectorAll('a, button, .sensor-card, input');
+        interactiveElements.forEach(el => {
+            el.addEventListener('mouseenter', () => cursor.classList.add('hovering'));
+            el.addEventListener('mouseleave', () => cursor.classList.remove('hovering'));
+        });
+
+        // Fireflies animation
+        const canvas = document.getElementById('fireflies-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        class Firefly {
+            constructor() {
+                this.reset();
+                this.y = Math.random() * canvas.height;
+                this.vy = (Math.random() - 0.5) * 0.5;
+            }
+
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 1;
+                this.vy = (Math.random() - 0.5) * 1;
+                this.size = Math.random() * 3 + 1;
+                this.brightness = Math.random();
+                this.pulseSpeed = Math.random() * 0.05 + 0.02;
+                this.pulsePhase = Math.random() * Math.PI * 2;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.pulsePhase += this.pulseSpeed;
+
+                // Gentle wandering
+                this.vx += (Math.random() - 0.5) * 0.1;
+                this.vy += (Math.random() - 0.5) * 0.1;
+
+                // Speed limit
+                const speed = Math.sqrt(this.vx ** 2 + this.vy ** 2);
+                if (speed > 1.5) {
+                    this.vx = (this.vx / speed) * 1.5;
+                    this.vy = (this.vy / speed) * 1.5;
+                }
+
+                // Wrap around
+                if (this.x < 0) this.x = canvas.width;
+                if (this.x > canvas.width) this.x = 0;
+                if (this.y < 0) this.y = canvas.height;
+                if (this.y > canvas.height) this.y = 0;
+            }
+
+            draw() {
+                const glow = (Math.sin(this.pulsePhase) + 1) / 2;
+                const alpha = this.brightness * glow;
+
+                // Outer glow
+                ctx.beginPath();
+                const gradient = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.size * 8);
+                gradient.addColorStop(0, `rgba(254, 240, 138, ${alpha * 0.6})`);
+                gradient.addColorStop(0.5, `rgba(212, 255, 138, ${alpha * 0.3})`);
+                gradient.addColorStop(1, 'rgba(212, 255, 138, 0)');
+                ctx.fillStyle = gradient;
+                ctx.arc(this.x, this.y, this.size * 8, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Core light
+                ctx.beginPath();
+                ctx.fillStyle = `rgba(254, 240, 138, ${alpha})`;
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        const fireflies = Array.from({ length: 50 }, () => new Firefly());
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            fireflies.forEach(firefly => {
+                firefly.update();
+                firefly.draw();
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+
+        // Create stars
+        const starsContainer = document.getElementById('stars');
+        for (let i = 0; i < 100; i++) {
+            const star = document.createElement('div');
+            star.className = 'star';
+            star.style.left = Math.random() * 100 + '%';
+            star.style.top = Math.random() * 60 + '%';
+            star.style.animationDelay = Math.random() * 3 + 's';
+            starsContainer.appendChild(star);
+        }
+
+        // Resize canvas on window resize
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // Simulate sensor data updates
+        // Fetch sensor data from backend
+        async function updateSensorData() {
+            try {
+                const response = await fetch('sensor_data.json');
+                if (!response.ok) {
+                    // Fail silently or log to console, keep old values or show error state if needed
+                    console.log("Waiting for sensor data...");
+                    return;
+                }
+                const data = await response.json();
+
+                // Update NPK values
+                // Using 'n', 'p', 'k' from the JSON structure in read.py
+                const nitrogen = data.n !== undefined ? data.n : '--';
+                const phosphorus = data.p !== undefined ? data.p : '--';
+                const potassium = data.k !== undefined ? data.k : '--';
+
+                document.getElementById('nitrogen-value').textContent = nitrogen;
+                document.getElementById('phosphorus-value').textContent = phosphorus;
+                document.getElementById('potassium-value').textContent = potassium;
+
+                // Update Water / Humidity Metrics
+                if (data.metrics) {
+                    const wLvl = data.metrics.water_level;
+                    const airH = data.metrics.air_humidity;
+                    const moist = data.moisture !== undefined ? data.moisture : '--';
+                    const temp = data.metrics.temperature;
+
+                    document.getElementById('water-level-display').textContent = wLvl.toFixed(1); // Score
+                    document.getElementById('humidity-value').textContent = (typeof moist === 'number') ? moist + '%' : moist;
+                    document.getElementById('temp-value').textContent = temp.toFixed(1);
+
+                    // Clamp for visual fill
+                    const clampPct = Math.max(0, Math.min(100, wLvl));
+                    document.getElementById('water-fill').style.height = clampPct + '%';
+                } else {
+                    // Fallback for old/missing data
+                    const moist = data.moisture !== undefined ? data.moisture : 0;
+                    document.getElementById('water-level-display').textContent = moist;
+                }
+
+                // Update Recommendations
+                const recList = document.getElementById('recommendations-list');
+                const statusInd = document.getElementById('status-indicator');
+
+                if (data.recommendations && Array.isArray(data.recommendations)) {
+                    recList.innerHTML = '<ul style="list-style-type: none; padding: 0;">' +
+                        data.recommendations.map(r => `<li style="margin-bottom: 10px; padding-left: 20px; position: relative;">
+                            <span style="position: absolute; left: 0; color: var(--fairy-glow);">➤</span> ${r}
+                        </li>`).join('') +
+                        '</ul>';
+                }
+
+                if (data.status) {
+                    statusInd.textContent = data.status;
+                    if (data.status === "Healthy" || data.status.includes("Optimal")) {
+                        statusInd.style.color = "var(--fairy-glow)"; // Greenish
+                        document.getElementById('rec-card').style.border = "2px solid rgba(212, 255, 138, 0.4)";
+                    } else if (data.status === "Warning") {
+                        statusInd.style.color = "#fbbf24"; // Yellow
+                        document.getElementById('rec-card').style.border = "2px solid #fbbf24";
+                    } else {
+                        statusInd.style.color = "#f87171"; // Red
+                        document.getElementById('rec-card').style.border = "2px solid #f87171";
+                    }
+                }
+
+            } catch (error) {
+                console.error("Error fetching sensor data:", error);
+            }
+        }
+
+        // Update every 1 second
+        setInterval(updateSensorData, 1000);
+        updateSensorData();
+    </script>
+</body>
+
+</html>

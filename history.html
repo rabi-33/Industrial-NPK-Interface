@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forest Archives - Sensor History</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --tree-dark: #064e3b;
+            --leaf-green: #10b981;
+            --fairy-glow: #d9f99d;
+            --magic-blue: #3b82f6;
+            --text-main: #e2e8f0;
+            --card-bg: rgba(255, 255, 255, 0.05);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .forest-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: radial-gradient(circle at top, #1e293b, #022c22);
+        }
+
+        .stars {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 2s infinite ease-in-out;
+        }
+
+        @keyframes twinkle {
+
+            0%,
+            100% {
+                opacity: 0.3;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            animation: fadeInDown 1s ease-out;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin: 0;
+            background: linear-gradient(to right, var(--fairy-glow), var(--leaf-green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .back-btn {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--fairy-glow);
+            text-decoration: none;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px);
+            transition: all 0.3s;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: var(--fairy-glow);
+            box-shadow: 0 0 15px rgba(217, 249, 157, 0.3);
+        }
+
+        .archive-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            color: var(--text-main);
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        th {
+            color: var(--fairy-glow);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+        }
+
+        tr:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .data-val {
+            font-family: 'Courier New', monospace;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="forest-background">
+        <div class="stars" id="stars"></div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>✧ Archives of the Forest ✧</h1>
+            <p>Historical sensor telemetry & hydration logs</p>
+            <a href="forest-sensor-dashboard.html" class="back-btn">← Back to Dashboard</a>
+        </div>
+
+        <div class="archive-card">
+            <table id="history-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Soil Humidity</th>
+                        <th>Water Lvl Score</th>
+                        <th>Temp</th>
+                        <th>NPK</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body">
+                    <tr>
+                        <td colspan="5" style="text-align: center;">Loading scrolls...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Stars
+        const starsContainer = document.getElementById('stars');
+        for (let i = 0; i < 50; i++) {
+            const star = document.createElement('div');
+            star.className = 'star';
+            star.style.left = Math.random() * 100 + '%';
+            star.style.top = Math.random() * 100 + '%';
+            star.style.animationDelay = Math.random() * 3 + 's';
+            starsContainer.appendChild(star);
+        }
+
+        async function loadHistory() {
+            try {
+                const response = await fetch('history_data.json');
+                if (!response.ok) throw new Error("No data found");
+
+                // Get data and reverse it to show newest first
+                const data = await response.json();
+                const reversedData = data.slice().reverse();
+
+                const tbody = document.getElementById('table-body');
+                tbody.innerHTML = '';
+
+                if (reversedData.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">No records found yet.</td></tr>';
+                    return;
+                }
+
+                reversedData.forEach(row => {
+                    const tr = document.createElement('tr');
+
+                    tr.innerHTML = `
+                        <td class="data-val" style="color: #94a3b8;">${row.timestamp}</td>
+                        <td class="data-val" style="color: var(--leaf-green); font-weight: bold;">${row.moisture}%</td>
+                        <td class="data-val">${row.water_level}</td>
+                        <td class="data-val">${row.temperature}°C</td>
+                        <td class="data-val" style="font-size: 0.8rem;">
+                            N:${row.n} P:${row.p} K:${row.k}
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+            } catch (e) {
+                document.getElementById('table-body').innerHTML =
+                    '<tr><td colspan="5" style="text-align: center; color: #f87171;">Repository Empty (Start Python Script)</td></tr>';
+            }
+        }
+
+        // Auto-refresh every 2 seconds
+        loadHistory();
+        setInterval(loadHistory, 2000);
+    </script>
+</body>
+
+</html>
